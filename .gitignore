@@ -1,7 +1,6 @@
-# Terraform が作るファイル
 .terraform/
+terraform/providers/
+*.exe
 *.tfstate
 *.tfstate.*
-
-# 秘密鍵(絶対に push しない)
 *.pem
