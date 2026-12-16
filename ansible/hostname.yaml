@@ -1,0 +1,10 @@
+---
+- name: ホスト名を設定する
+  hosts: web
+  become: true
+  vars:
+    server_hostname: wordpress-server
+  tasks:
+    - name: ホスト名を設定する
+      ansible.builtin.hostname:
+        name: "{{ server_hostname }}"

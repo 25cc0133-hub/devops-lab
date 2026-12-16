@@ -1,0 +1,47 @@
+---
+- name: WordPress の環境を構築する
+  hosts: web
+  become: true
+  vars:
+    server_hostname: wordpress-server
+  tasks:
+    - name: ホスト名を設定する
+      ansible.builtin.hostname:
+        name: "{{ server_hostname }}"
+
+    - name: Docker をインストールする
+      ansible.builtin.dnf:
+        name: docker
+        state: present
+
+    - name: Docker を起動して、自動起動を有効にする
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Compose プラグイン用のフォルダを作る
+      ansible.builtin.file:
+        path: /usr/local/lib/docker/cli-plugins
+        state: directory
+
+    - name: Compose プラグインをダウンロードする
+      ansible.builtin.get_url:
+        url: https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64
+        dest: /usr/local/lib/docker/cli-plugins/docker-compose
+        mode: "0755"
+
+    - name: WordPress 用のフォルダを作る
+      ansible.builtin.file:
+        path: /opt/wordpress
+        state: directory
+
+    - name: compose.yaml を配置する
+      ansible.builtin.copy:
+        src: compose.yaml
+        dest: /opt/wordpress/compose.yaml
+
+    - name: WordPress を起動する
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/wordpress

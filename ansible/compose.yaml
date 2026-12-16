@@ -1,0 +1,25 @@
+services:
+  wordpress:
+    image: wordpress:latest
+    ports:
+      - "80:80"
+    environment:
+      - WORDPRESS_DB_HOST=db
+      - WORDPRESS_DB_USER=wpuser
+      - WORDPRESS_DB_PASSWORD=wppass
+      - WORDPRESS_DB_NAME=wordpress
+    depends_on:
+      - db
+    restart: always
+  db:
+    image: mariadb:10.11
+    environment:
+      - MARIADB_DATABASE=wordpress
+      - MARIADB_USER=wpuser
+      - MARIADB_PASSWORD=wppass
+      - MARIADB_ROOT_PASSWORD=rootpass
+    volumes:
+      - dbdata:/var/lib/mysql
+    restart: always
+volumes:
+  dbdata:

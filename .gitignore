@@ -1,0 +1,7 @@
+# Terraform が作るファイル
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# 秘密鍵(絶対に push しない)
+*.pem
