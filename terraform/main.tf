@@ -64,7 +64,7 @@ resource "aws_security_group" "web_sg" {
 # --- EC2（user_data は使わない。設定は Ansible で行う） ---
 resource "aws_instance" "test_server" {
   ami                    = "ami-0341998d0c7bee731"
-  instance_type          = "t3.micro"
+  instance_typee          = "t3.micro"
   key_name               = aws_key_pair.ansible_key.key_name
   vpc_security_group_ids = [aws_security_group.web_sg.id]
 
