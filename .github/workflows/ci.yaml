@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - name: コードを取り出す
+        uses: actions/checkout@v6
+
+      - name: Terraform を使えるようにする
+        uses: hashicorp/setup-terraform@v4
+
+      - name: 書式のチェック
+        run: terraform fmt -check
+        working-directory: terraform
+
+      - name: 初期化
+        run: terraform init
+        working-directory: terraform
+
+      - name: 構文のチェック
+        run: terraform validate
+        working-directory: terraform
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - name: コードを取り出す
+        uses: actions/checkout@v6
+
+      - name: Python を使えるようにする
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Ansible を入れる
+        run: pip install ansible-core
+
+      - name: hostname.yaml のチェック
+        run: ansible-playbook -i inventory.ini --syntax-check hostname.yaml
+        working-directory: ansible
+
+      - name: wordpress.yaml のチェック
+        run: ansible-playbook -i inventory.ini --syntax-check wordpress.yaml
+        working-directory: ansible
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: コードを取り出す
+        uses: actions/checkout@v6
+
+      - name: Dockerfile からイメージを作れるか
+        run: docker build -t ansible-node docker
+
+      - name: compose.yaml の書き方
+        run: docker compose -f ansible/compose.yaml config -q
