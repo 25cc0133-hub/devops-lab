@@ -19,8 +19,8 @@ jobs:
         run: terraform fmt -check
         working-directory: terraform
 
-      - name: 構文のチェック
-        run: terraform validate
+      - name: 初期化(S3 には接続しない)
+        run: terraform init -backend=false
         working-directory: terraform
 
       - name: 構文のチェック
@@ -60,3 +60,57 @@ jobs:
 
       - name: compose.yaml の書き方
         run: docker compose -f ansible/compose.yaml config -q
+
+  deploy:
+    needs: [terraform, ansible, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      ANSIBLE_HOST_KEY_CHECKING: "False"
+    steps:
+      - name: コードを取り出す
+        uses: actions/checkout@v6
+
+      - name: Terraform を使えるようにする
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: EC2 を作る（terraform apply）
+        run: |
+          terraform init
+          terraform apply -auto-approve
+        working-directory: terraform
+
+      - name: inventory.ini を作る
+        run: |
+          IP=$(terraform -chdir=terraform output -raw public_ip)
+          echo "EC2 の IP アドレス: $IP"
+          {
+            echo "[web]"
+            echo "$IP"
+            echo ""
+            echo "[web:vars]"
+            echo "ansible_user=ec2-user"
+            echo "ansible_ssh_private_key_file=${{ github.workspace }}/terraform/ansible-key.pem"
+          } > ansible/inventory.ini
+          echo "WordPress: http://$IP" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Python を使えるようにする
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Ansible を入れる
+        run: pip install ansible-core
+
+      - name: SSH がつながるまで待つ
+        run: ansible web -i inventory.ini -m ansible.builtin.wait_for_connection -a "timeout=300"
+        working-directory: ansible
+
+      - name: WordPress を構築する（ansible-playbook）
+        run: ansible-playbook -i inventory.ini wordpress.yaml
+        working-directory: ansible
