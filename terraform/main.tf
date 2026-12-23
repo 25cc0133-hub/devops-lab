@@ -1,7 +1,7 @@
 terraform {
 
   backend "s3" {
-    bucket = "devops-tfstate-yourname-123456"
+    bucket = "devops-tfstate-lkhs-25cc0133"
     key = "devops-lab/terraform.tfstate"
     region = "ap-northeast-1"
     use_lockfile = true
