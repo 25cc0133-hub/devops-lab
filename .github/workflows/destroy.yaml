@@ -1,0 +1,25 @@
+name: Destroy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  destroy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - name: コードを取り出す
+        uses: actions/checkout@v6
+
+      - name: Terraform を使えるようにする
+        uses: hashicorp/setup-terraform@v4
+
+      - name: 初期化
+        run: terraform init
+        working-directory: terraform
+
+      - name: EC2 などを削除する（terraform destroy）
+        run: terraform destroy -auto-approve
+        working-directory: terraform
