@@ -19,8 +19,8 @@ jobs:
         run: terraform fmt -check
         working-directory: terraform
 
-      - name: 初期化
-        run: terraform init
+      - name: 構文のチェック
+        run: terraform validate
         working-directory: terraform
 
       - name: 構文のチェック
